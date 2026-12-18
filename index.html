@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0758bf">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Savings Tracker">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Monthly Savings & Expenses</title>
+<style>
+:root{--blue:#0758bf;--blue2:#1674f5;--bg:#f3f6fc;--card:#fff;--text:#172033;--muted:#69758b;--green:#1da66b;--red:#e8465b;--border:#e2e9f5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:var(--text)}
+header{background:linear-gradient(120deg,#064da9,#1473ed);color:white;padding:24px 20px 22px;border-radius:0 0 24px 24px}
+.head{max-width:1100px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px}h1{font-size:25px;margin:0 0 5px}header p{margin:0;opacity:.85;font-size:14px}.month{border:0;border-radius:12px;padding:10px;background:#ffffff22;color:white;font-size:15px}
+main{max-width:1100px;margin:20px auto;padding:0 16px}.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:18px;box-shadow:0 3px 14px #193c7110}.label{font-size:14px;color:var(--muted)}.amount{font-size:25px;font-weight:750;margin-top:9px}.income{color:var(--green)}.expense{color:var(--red)}.saving{color:var(--blue)}
+.layout{display:grid;grid-template-columns:1.25fr .75fr;gap:16px;margin-top:16px}.section-title{display:flex;justify-content:space-between;align-items:center;margin:0 0 14px;font-size:18px}.progress{height:12px;background:#e5ebf6;border-radius:99px;overflow:hidden;margin:13px 0}.progress div{height:100%;background:linear-gradient(90deg,#20a56b,#43c78b);border-radius:99px;width:0%}.goal-row{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--muted)}form{display:grid;gap:10px}input,select,button{font:inherit;border-radius:11px;border:1px solid var(--border);padding:12px;background:white;color:var(--text);width:100%}button{background:var(--blue2);color:white;border:0;font-weight:650;cursor:pointer}button.secondary{background:#eaf2ff;color:var(--blue)}button.delete{background:#fff0f2;color:var(--red);padding:8px 10px;width:auto}label{font-size:13px;color:var(--muted)}.field{display:grid;gap:5px}.transactions{margin-top:16px}.transaction{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--border)}.transaction:last-child{border-bottom:0}.tx-name{font-weight:650}.tx-sub{font-size:12px;color:var(--muted);margin-top:4px}.tx-right{text-align:right;white-space:nowrap;font-weight:700}.empty{color:var(--muted);text-align:center;padding:22px}.category-list{display:grid;gap:10px;margin-top:15px}.catrow{display:grid;grid-template-columns:1fr auto;gap:10px;font-size:14px}.bar{height:7px;background:#e9eef7;border-radius:9px;margin-top:5px;overflow:hidden}.bar span{display:block;height:100%;background:#2878ef;border-radius:9px}.report-controls{display:flex;gap:8px;margin-bottom:12px}.report-controls input{min-width:0}.footer{text-align:center;color:var(--muted);font-size:12px;padding:22px}
+@media(max-width:700px){.summary{grid-template-columns:1fr}.layout{grid-template-columns:1fr}header{padding:20px 16px}h1{font-size:22px}.amount{font-size:23px}.card{padding:16px}}
+</style>
+</head>
+<body>
+<header><div class="head"><div><h1>Monthly Savings & Expenses</h1><p>Your money, clearly organized.</p></div><input id="month" class="month" type="month" aria-label="Select month"></div></header>
+<main>
+<section class="summary">
+<div class="card"><div class="label">Total Income</div><div class="amount income" id="income">AED 0.00</div></div>
+<div class="card"><div class="label">Total Expenses</div><div class="amount expense" id="expenses">AED 0.00</div></div>
+<div class="card"><div class="label">Net Savings</div><div class="amount saving" id="savings">AED 0.00</div></div>
+</section>
+<div class="layout">
+<div>
+<section class="card">
+<h2 class="section-title">Savings Goal <span id="percent">0%</span></h2>
+<div class="goal-row"><span id="savedText">AED 0 saved</span><span id="goalText">Goal: AED 1,000</span></div>
+<div class="progress"><div id="progressBar"></div></div>
+<div class="field"><label for="goal">Monthly savings goal (AED)</label><input id="goal" type="number" min="0" step="0.01" value="1000"></div>
+</section>
+<section class="card transactions">
+<h2 class="section-title">Recent Transactions <span id="txCount" class="label">0 items</span></h2>
+<div id="transactionList" class="empty">No transactions yet. Add your first one.</div>
+</section>
+<section class="card transactions"><h2 class="section-title">Monthly Spending by Category</h2><div id="categories" class="empty">Add expenses to see your breakdown.</div></section>
+</div>
+<div>
+<section class="card">
+<h2 class="section-title">Add Transaction</h2>
+<form id="txForm">
+<div class="field"><label for="type">Type</label><select id="type"><option value="expense">Expense</option><option value="income">Income</option></select></div>
+<div class="field"><label for="title">Description</label><input id="title" placeholder="e.g. Grocery shopping" required maxlength="80"></div>
+<div class="field"><label for="category">Category</label><select id="category"><option>Food & Dining</option><option>Rent</option><option>Transport</option><option>Utilities</option><option>Shopping</option><option>Health</option><option>Entertainment</option><option>Salary</option><option>Other</option></select></div>
+<div class="field"><label for="amount">Amount (AED)</label><input id="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required></div>
+<div class="field"><label for="date">Date</label><input id="date" type="date" required></div>
+<div class="field"><label for="note">Note (optional)</label><input id="note" placeholder="Extra details" maxlength="150"></div>
+<button type="submit">Save Transaction</button>
+</form>
+</section>
+<section class="card transactions">
+<h2 class="section-title">Monthly Report</h2>
+<div class="label">Income minus expenses</div><div class="amount saving" id="reportNet">AED 0.00</div>
+<div class="label" style="margin-top:10px">Expense share of income</div><div class="amount" id="reportRate">0%</div>
+<button class="secondary" style="margin-top:15px" id="export">Export transactions (CSV)</button>
+<button class="secondary" style="margin-top:9px" id="backup">Download backup (JSON)</button>
+<label style="display:block;margin-top:12px">Restore backup</label><input type="file" id="restore" accept=".json,application/json">
+</section>
+</div>
+</div>
+<div class="footer">Your entries stay in this browser on this device. Export a backup regularly.</div>
+</main>
+<script>
+const KEY='monthlySavingsExpenses_v1';
+let data=[];
+try{data=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(data))data=[]}catch{data=[]}
+const $=id=>document.getElementById(id);
+const today=new Date(), monthNow=today.toISOString().slice(0,7);
+$('month').value=monthNow;$('date').value=today.toISOString().slice(0,10);
+const money=n=>'AED '+Number(n||0).toLocaleString('en-AE',{minimumFractionDigits:2,maximumFractionDigits:2});
+const selectedMonth=()=> $('month').value;
+const save=()=>{localStorage.setItem(KEY,JSON.stringify(data));render()};
+$('goal').addEventListener('input',render);$('month').addEventListener('change',render);
+$('txForm').addEventListener('submit',e=>{e.preventDefault();const amount=Number($('amount').value);if(!Number.isFinite(amount)||amount<=0)return alert('Enter a valid amount.');data.unshift({id:Date.now().toString(),type:$('type').value,title:$('title').value.trim(),category:$('category').value,amount,date:$('date').value,note:$('note').value.trim()});$('txForm').reset();$('date').value=today.toISOString().slice(0,10);save()});
+function render(){const list=data.filter(x=>x.date&&x.date.slice(0,7)===selectedMonth());const inc=list.filter(x=>x.type==='income').reduce((s,x)=>s+x.amount,0);const exp=list.filter(x=>x.type==='expense').reduce((s,x)=>s+x.amount,0);const net=inc-exp;const goal=Math.max(0,Number($('goal').value)||0);const pct=goal?Math.min(100,Math.max(0,net/goal*100)):0;
+$('income').textContent=money(inc);$('expenses').textContent=money(exp);$('savings').textContent=money(net);$('reportNet').textContent=money(net);$('reportRate').textContent=inc?(exp/inc*100).toFixed(1)+'%':'—';$('percent').textContent=pct.toFixed(0)+'%';$('savedText').textContent=money(Math.max(0,net))+' saved';$('goalText').textContent='Goal: '+money(goal);$('progressBar').style.width=pct+'%';$('txCount').textContent=list.length+' items';
+$('transactionList').innerHTML=list.length?list.map(x=>`<div class="transaction"><div><div class="tx-name">${esc(x.title)}</div><div class="tx-sub">${esc(x.category)} · ${esc(x.date)}${x.note?' · '+esc(x.note):''}</div></div><div class="tx-right ${x.type==='income'?'income':'expense'}">${x.type==='income'?'+':'−'}${money(x.amount)}<br><button class="delete" onclick="removeTx('${x.id}')">Delete</button></div></div>`).join(''):'<div class="empty">No transactions for this month.</div>';
+const cats={};list.filter(x=>x.type==='expense').forEach(x=>cats[x.category]=(cats[x.category]||0)+x.amount);const sorted=Object.entries(cats).sort((a,b)=>b[1]-a[1]);$('categories').innerHTML=sorted.length?'<div class="category-list">'+sorted.map(([name,val])=>`<div><div class="catrow"><span>${esc(name)}</span><strong>${money(val)}</strong></div><div class="bar"><span style="width:${exp?val/exp*100:0}%"></span></div></div>`).join('')+'</div>':'<div class="empty">Add expenses to see your breakdown.</div>';
+}
+function removeTx(id){if(confirm('Delete this transaction?')){data=data.filter(x=>x.id!==id);save()}}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('export').onclick=()=>{const rows=[['Type','Description','Category','Amount AED','Date','Note'],...data.map(x=>[x.type,x.title,x.category,x.amount,x.date,x.note])];const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');download('transactions.csv',csv,'text/csv')};
+$('backup').onclick=()=>download('savings-expenses-backup.json',JSON.stringify(data,null,2),'application/json');
+$('restore').onchange=e=>{const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const parsed=JSON.parse(reader.result);if(!Array.isArray(parsed))throw Error();if(confirm('Replace current transactions with this backup?')){data=parsed;save()}}catch{alert('Invalid backup file.')}e.target.value=''};reader.readAsText(file)};
+function download(name,content,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();URL.revokeObjectURL(a.href)}
+render();
+</script>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(()=>{});</script>
+</body></html>
